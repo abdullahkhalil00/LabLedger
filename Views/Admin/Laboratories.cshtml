@@ -6,7 +6,7 @@
     ViewData["Title"] = "Manage Laboratories";
 
     int totalLabs = Model?.Count ?? 0;
-    int activeLabs = Model?.Count(x => x.status) ?? 0;
+    int activeLabs = Model?.Count(x => x.Status) ?? 0;
     int inactiveLabs = totalLabs - activeLabs;
 }
 
@@ -83,7 +83,7 @@
                 @foreach (var lab in Model)
                 {
                     <tr>
-                        <td class="fw-semibold">@lab.laboratoryName</td>
+                        <td class="fw-semibold">@lab.LaboratoryName</td>
                         <td>@lab.Labcode</td>
                         <td>@lab.Location</td>
 
@@ -96,7 +96,7 @@
                         <td>-</td>
 
                         <td>
-                            @if (lab.status)
+                            @if (lab.Status)
                             {
                                 <span class="status-badge approved">Active</span>
                             }
@@ -112,12 +112,12 @@
                                     data-bs-toggle="modal"
                                     data-bs-target="#editLaboratoryModal"
                                     data-id="@lab.Id"
-                                    data-name="@lab.laboratoryName"
+                                    data-name="@lab.LaboratoryName"
                                     data-code="@lab.Labcode"
                                     data-location="@lab.Location"
                                     data-description="@lab.Description"
                                     data-assistant="@lab.LabAssistant"
-                                    data-status="@lab.status">
+                                    data-status="@lab.Status">
                                 <i class="bi bi-pencil"></i>
                             </button>
 
@@ -167,7 +167,7 @@
                         Add Laboratory
                     </h5>
 
-                    <button class="btn-close" type="button"
+                    <button class="btn-close"  type="button"
                             data-bs-dismiss="modal"></button>
                 </div>
 
@@ -176,35 +176,35 @@
 
                         <div class="col-md-7">
                             <label class="form-label">Laboratory name</label>
-                            <input name="name" class="form-control" required />
+                            <input id='labName' name="name" class="form-control" required />
                         </div>
 
                         <div class="col-md-5">
                             <label class="form-label">Laboratory code</label>
-                            <input name="labcode" class="form-control"
+                            <input id='labCode' name="labcode" class="form-control"
                                    placeholder="e.g. CL-02" required />
                         </div>
 
                         <div class="col-12">
                             <label class="form-label">Location</label>
-                            <input name="location" class="form-control" />
+                            <input id='labLocation' name="location" class="form-control" />
                         </div>
 
                         <div class="col-12">
                             <label class="form-label">Description</label>
-                            <textarea name="description"
+                            <textarea id='labDescription' name="description"
                                       class="form-control" rows="3"></textarea>
                         </div>
 
                         <div class="col-12">
                             <label class="form-label">Assigned lab assistant</label>
-                            <input name="labassistant" class="form-control"
+                            <input id='labAssistant' name="labassistant" class="form-control"
                                    placeholder="Enter assistant name" />
                         </div>
 
                         <div class="col-12">
                             <label class="form-label">Status</label>
-                            <select name="status" class="form-select">
+                            <select id='labStatus' name="status" class="form-select">
                                 <option value="true">Active</option>
                                 <option value="false">Inactive</option>
                             </select>
@@ -219,7 +219,7 @@
                         Cancel
                     </button>
 
-                    <button class="btn btn-primary" type="submit">
+                    <button id="addlabadminbutton" class="btn btn-primary" type="submit">
                         Save Laboratory
                     </button>
                 </div>

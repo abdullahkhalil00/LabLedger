@@ -99,12 +99,12 @@ namespace LabRepo
                             laboratories.Add(new LaboratoryModel
                             {
                                 Id = Convert.ToInt32(reader["Id"]),
-                                laboratoryName = reader["LaboratoryName"].ToString(),
+                                LaboratoryName = reader["LaboratoryName"].ToString(),
                                 Location = reader["Location"].ToString(),
                                 Labcode = reader["Labcode"].ToString(),
                                 Description = reader["Description"].ToString(),
                                 LabAssistant = reader["LabAssistant"].ToString(),
-                                status = Convert.ToBoolean(reader["Status"])
+                                Status = Convert.ToBoolean(reader["Status"])
                             });
                         }
                     }

@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("LabLedger")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+f3a56e8c76b4a821997d649d540b60aff1af8a86")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+1555818e07e6a52e3d3eec1a3aaa78cf094d2d5e")]
 [assembly: System.Reflection.AssemblyProductAttribute("LabLedger")]
 [assembly: System.Reflection.AssemblyTitleAttribute("LabLedger")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

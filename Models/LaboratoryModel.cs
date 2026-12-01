@@ -1,13 +1,19 @@
 namespace Laboratory
-
 {
-  public class LaboratoryModel{
-        public int Id;
-        public string laboratoryName;
-        public string Location;
-        public string Labcode;
-        public string Description;
-        public bool status;
-        public string LabAssistant;
-    }    
+    public class LaboratoryModel
+    {
+        public int Id { get; set; }
+
+        public string LaboratoryName { get; set; }
+
+        public string Location { get; set; }
+
+        public string Labcode { get; set; }
+
+        public string Description { get; set; }
+
+        public bool Status { get; set; }
+
+        public string LabAssistant { get; set; }
+    }
 }

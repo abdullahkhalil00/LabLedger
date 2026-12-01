@@ -1,25 +1,38 @@
-
 using Microsoft.AspNetCore.Mvc;
 using LabRepo;
 using Laboratory;
-using AdminInterface;
+using Equipmentnamespace;
 
 public class AdminController : Controller
 {
+    private readonly IGenericRepo<LaboratoryModel> _labRepo;
+    private readonly IGenericRepo<EquipmentCatalog> _equipmentRepo;
+    private readonly IGenericRepo<ApplicationUser> _userRepo;
+
+    public AdminController(
+        IGenericRepo<LaboratoryModel> labrepo,
+        IGenericRepo<EquipmentCatalog> equipmentRepo,
+        IGenericRepo<ApplicationUser> userRepo)
+    {
+        _labRepo = labrepo;
+        _equipmentRepo = equipmentRepo;
+        _userRepo = userRepo;
+    }
+
     public IActionResult Dashboard() => View();
 
+    // GET Laboratories
     [HttpGet]
-    public IActionResult Laboratories()
+    public async Task<IActionResult> Laboratories()
     {
-        ILaboratores R = new LabRepository();
-
-        var laboratories = R.GetAllLabs();
+        var laboratories = await _labRepo.GetAllAsync();
 
         return View(laboratories);
     }
 
+    // CREATE Laboratory
     [HttpPost]
-    public IActionResult Laboratories(
+    public async Task<IActionResult> Laboratories(
         string name,
         string location,
         string labcode,
@@ -27,15 +40,29 @@ public class AdminController : Controller
         string description,
         bool status)
     {
-        ILaboratores R = new LabRepository();
+        var laboratory = new LaboratoryModel
+        {
+            LaboratoryName = name,
+            Location = location,
+            Labcode = labcode,
+            Description = description,
+            Status = status,
+            LabAssistant = labassistant
+        };
 
-        R.CreateLab(name, location, labcode, labassistant, status, description);
+        await _labRepo.AddSync(laboratory);
+        await _labRepo.SaveAsync();
 
-        return RedirectToAction("Laboratories");
+        return Json(new
+        {
+            success = true,
+            message = "Laboratory created successfully"
+        });
     }
 
+    // UPDATE Laboratory
     [HttpPost]
-    public IActionResult UpdateLaboratory(
+    public async Task<IActionResult> UpdateLaboratory(
         int id,
         string name,
         string location,
@@ -44,28 +71,66 @@ public class AdminController : Controller
         string description,
         bool status)
     {
-        ILaboratores R = new LabRepository();
+        var laboratory = await _labRepo.GetByIdAsync(id);
 
-        R.UpdateLab(id, name, location, labcode, labassistant, status, description);
+        if (laboratory == null)
+            return NotFound();
 
-        return RedirectToAction("Laboratories");
+        laboratory.LaboratoryName = name;
+        laboratory.Location = location;
+        laboratory.Labcode = labcode;
+        laboratory.LabAssistant = labassistant;
+        laboratory.Description = description;
+        laboratory.Status = status;
+
+        _labRepo.Update(laboratory);
+        await _labRepo.SaveAsync();
+
+        return Json(new
+        {
+            success = true,
+            message = "Laboratory updated successfully"
+        });
     }
 
+    // DELETE Laboratory
     [HttpPost]
-    public IActionResult DeleteLaboratory(int id)
+    public async Task<IActionResult> DeleteLaboratory(int id)
     {
-        ILaboratores R = new LabRepository();
+        var laboratory = await _labRepo.GetByIdAsync(id);
 
-        R.DeleteLab(id);
+        if (laboratory == null)
+            return NotFound();
 
-        return RedirectToAction("Laboratories");
+        _labRepo.Delete(laboratory);
+        await _labRepo.SaveAsync();
+
+        return Json(new
+        {
+            success = true,
+            message = "Laboratory deleted successfully"
+        });
     }
 
-    public IActionResult Equipment() => View();
+    // GET Equipment
+    [HttpGet]
+    public async Task<IActionResult> Equipment()
+    {
+        var equipment = await _equipmentRepo.GetAllAsync();
+
+        return View(equipment);
+    }
 
     public IActionResult Categories() => View();
 
-    public IActionResult Users() => View();
+    // GET Users
+    [HttpGet]
+    public async Task<IActionResult> Users()
+    {
+        var users = await _userRepo.GetAllAsync();
+
+        return View(users);
+    }
 
     public IActionResult Reports() => View();
 }

@@ -2,7 +2,7 @@ using LabLedger.Data;
 using LabLedger.Repositories;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-
+using LabRepo;
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
@@ -18,6 +18,10 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
+builder.Services.AddScoped(
+    typeof(IGenericRepo<>),
+    typeof(GenericRepo<>)
+);
 // builder.Services.AddScoped<IEquipmentCatalog, StudentRepo>();
 var app = builder.Build();
 
