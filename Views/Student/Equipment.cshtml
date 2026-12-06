@@ -57,7 +57,7 @@
     @foreach (var item in Model)
     {
         <div class="col-md-6 col-xl-4 equipment-item"
-             data-name="@item.EquipmentName.ToLower()"
+             data-name="@(item.EquipmentName?.ToLowerInvariant() ?? "")"
              data-category="@item.Category"
              data-status="@item.Condition">
 

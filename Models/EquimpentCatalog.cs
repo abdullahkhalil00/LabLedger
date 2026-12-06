@@ -6,20 +6,20 @@ namespace Equipmentnamespace
         public int Id { get; set; }
 
         
-        public string Category { get; set; }
+        public string? Category { get; set; }
 
         
-        public string EquipmentName { get; set; }
+        public string? EquipmentName { get; set; }
 
         
-        public string Condition { get; set; }
+        public string? Condition { get; set; }
 
        
-        public string Description { get; set; }
+        public string? Description { get; set; }
 
         
         public int Quantity { get; set; }
 
-        public string labname{get ; set ;}
+        public string? labname{get ; set ;}
     }
 }

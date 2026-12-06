@@ -1,4 +1,9 @@
-@{ Layout = "_AdminLayout"; ViewData["Title"] = "Manage Equipment"; }
+@model IEnumerable<Equipmentnamespace.EquipmentCatalog>
+
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Manage Equipment";
+}
 
 <div class="admin-page-header">
     <div>
@@ -6,23 +11,9 @@
         <h2>Manage Equipment</h2>
         <p>Maintain equipment records, quantities, and operational status.</p>
     </div>
-    <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#equipmentModal">
+    <button id="addEquipmentButton" class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#equipmentModal">
         <i class="bi bi-plus-lg me-2"></i>Add Equipment
     </button>
-</div>
-<div class="row g-3 mb-4">
-    <div class="col-6 col-xl-3">
-        <div class="module-stat"><i class="bi bi-pc-display"></i><strong>248</strong><span>Total equipment</span></div>
-    </div>
-    <div class="col-6 col-xl-3">
-        <div class="module-stat"><i class="bi bi-check-circle"></i><strong>168</strong><span>Available</span></div>
-    </div>
-    <div class="col-6 col-xl-3">
-        <div class="module-stat"><i class="bi bi-box-seam"></i><strong>56</strong><span>Issued</span></div>
-    </div>
-    <div class="col-6 col-xl-3">
-        <div class="module-stat"><i class="bi bi-tools"></i><strong>24</strong><span>Maintenance</span></div>
-    </div>
 </div>
 <div class="module-panel mb-4">
     <div class="row g-3">
@@ -34,21 +25,23 @@
             </div>
         </div>
         <div class="col-md-3">
-            <label class="form-label">Category</label
-            ><select class="form-select">
-                <option>All categories</option>
-                <option>Computing</option>
-                <option>Electronics</option>
-                <option>Networking</option>
+            <label class="form-label" for="categoryFilter">Category</label
+            ><select id="categoryFilter" class="form-select">
+                <option value="">All categories</option>
+                @foreach (var category in new[] { "Computing", "Electronics", "Networking" }.Concat(Model.Select(item => item.Category).Where(value => !string.IsNullOrWhiteSpace(value))).Distinct())
+                {
+                    <option value="@category">@category</option>
+                }
             </select>
         </div>
         <div class="col-md-4">
-            <label class="form-label">Laboratory</label
-            ><select class="form-select">
-                <option>All laboratories</option>
-                <option>Computer Lab 01</option>
-                <option>Electronics Lab</option>
-                <option>Networking Lab</option>
+            <label class="form-label" for="laboratoryFilter">Laboratory</label
+            ><select id="laboratoryFilter" class="form-select">
+                <option value="">All laboratories</option>
+                @foreach (var laboratory in new[] { "Computer Lab 01", "Electronics Lab" }.Concat(Model.Select(item => item.labname).Where(value => !string.IsNullOrWhiteSpace(value))).Distinct())
+                {
+                    <option value="@laboratory">@laboratory</option>
+                }
             </select>
         </div>
     </div>
@@ -59,54 +52,55 @@
             <tr>
                 <th>Equipment</th>
                 <th>Category</th>
-                <th>Laboratory</th>
-                <th>Total quantity</th>
-                <th>Available</th>
                 <th>Condition</th>
-                <th>Status</th>
+                <th>Description</th>
+                <th>Quantity</th>
+                <th>Laboratory</th>
                 <th>Actions</th>
             </tr>
         </thead>
         <tbody>
-            <tr>
-                <td class="fw-semibold">Arduino Uno R3</td>
-                <td>Computing</td>
-                <td>Computer Lab 01</td>
-                <td>15</td>
-                <td>12</td>
-                <td>Good</td>
-                <td><span class="status-badge approved">Available</span></td>
-                <td>
-                    <button class="btn btn-sm btn-light" type="button"><i class="bi bi-pencil"></i></button>
-                    <button class="btn btn-sm btn-outline-danger" type="button"><i class="bi bi-trash"></i></button>
-                </td>
-            </tr>
-            <tr>
-                <td class="fw-semibold">Digital Oscilloscope</td>
-                <td>Electronics</td>
-                <td>Electronics Lab</td>
-                <td>10</td>
-                <td>2</td>
-                <td>Fair</td>
-                <td><span class="status-badge pending">Limited</span></td>
-                <td>
-                    <button class="btn btn-sm btn-light" type="button"><i class="bi bi-pencil"></i></button>
-                    <button class="btn btn-sm btn-outline-danger" type="button"><i class="bi bi-trash"></i></button>
-                </td>
-            </tr>
-            <tr>
-                <td class="fw-semibold">Managed Network Switch</td>
-                <td>Networking</td>
-                <td>Networking Lab</td>
-                <td>8</td>
-                <td>0</td>
-                <td>Repair</td>
-                <td><span class="status-badge rejected">Maintenance</span></td>
-                <td>
-                    <button class="btn btn-sm btn-light" type="button"><i class="bi bi-pencil"></i></button>
-                    <button class="btn btn-sm btn-outline-danger" type="button"><i class="bi bi-trash"></i></button>
-                </td>
-            </tr>
+            @if (!Model.Any())
+            {
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">No equipment available</td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var item in Model)
+                {
+                    <tr class="equipment-row"
+                        data-name="@(item.EquipmentName ?? "")"
+                        data-category="@(item.Category ?? "")"
+                        data-laboratory="@(item.labname ?? "")">
+                        <td class="fw-semibold">@item.EquipmentName</td>
+                        <td>@item.Category</td>
+                        <td>@item.Condition</td>
+                        <td>@item.Description</td>
+                        <td>@item.Quantity</td>
+                        <td>@item.labname</td>
+                        <td class="text-nowrap">
+                            <button class="btn btn-sm btn-light edit-equipment" type="button" title="Edit equipment"
+                                    data-equipment-id="@item.Id"
+                                    data-equipment-name="@(item.EquipmentName ?? "")"
+                                    data-category="@(item.Category ?? "")"
+                                    data-condition="@(item.Condition ?? "")"
+                                    data-description="@(item.Description ?? "")"
+                                    data-quantity="@item.Quantity"
+                                    data-labname="@(item.labname ?? "")">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger delete-equipment" type="button" title="Delete equipment"
+                                    data-equipment-id="@item.Id"
+                                    data-equipment-name="@(item.EquipmentName ?? "")"
+                                    data-url="@Url.Action("DeleteEquipment", "Admin")">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                }
+            }
         </tbody>
     </table>
 </div>
@@ -117,47 +111,56 @@
                 <h5 class="modal-title" id="equipmentModalLabel">Add Equipment</h5>
                 <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
+            <form id="equipmentForm"
+                data-create-url="@Url.Action("Equipment", "Admin")"
+                data-update-url="@Url.Action("UpdateEquipment", "Admin")">
+            <input id="EquipmentId" type="hidden" />
             <div class="modal-body">
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label class="form-label">Equipment name</label><input class="form-control" required />
+                        <label class="form-label">Equipment name</label><input id="EquipmentName" class="form-control" required />
                     </div>
                     <div class="col-md-3">
                         <label class="form-label">Category</label
-                        ><select class="form-select">
-                            <option>Computing</option>
-                            <option>Electronics</option>
-                            <option>Networking</option>
+                        ><select id="Category" class="form-select">
+                            @foreach (var category in new[] { "Computing", "Electronics", "Networking" }.Concat(Model.Select(item => item.Category).Where(value => !string.IsNullOrWhiteSpace(value))).Distinct())
+                            {
+                                <option value="@category">@category</option>
+                            }
                         </select>
                     </div>
                     <div class="col-md-3">
                         <label class="form-label">Quantity</label
-                        ><input class="form-control" type="number" min="1" value="1" />
+                        ><input id="Quantity" class="form-control" type="number" min="1" value="1" />
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">Laboratory</label
-                        ><select class="form-select">
-                            <option>Computer Lab 01</option>
-                            <option>Electronics Lab</option>
+                        ><select id="Laboratory" class="form-select">
+                            @foreach (var laboratory in new[] { "Computer Lab 01", "Electronics Lab" }.Concat(Model.Select(item => item.labname).Where(value => !string.IsNullOrWhiteSpace(value))).Distinct())
+                            {
+                                <option value="@laboratory">@laboratory</option>
+                            }
                         </select>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">Condition</label
-                        ><select class="form-select">
-                            <option>Good</option>
-                            <option>Fair</option>
-                            <option>Needs inspection</option>
+                        ><select id="Condition" class="form-select">
+                            @foreach (var condition in new[] { "Good", "Fair", "Needs inspection" }.Concat(Model.Select(item => item.Condition).Where(value => !string.IsNullOrWhiteSpace(value))).Distinct())
+                            {
+                                <option value="@condition">@condition</option>
+                            }
                         </select>
                     </div>
                     <div class="col-12">
-                        <label class="form-label">Description</label><textarea class="form-control" rows="3"></textarea>
+                        <label class="form-label">Description</label><textarea id="Description" class="form-control" rows="3"></textarea>
                     </div>
                 </div>
             </div>
             <div class="modal-footer">
                 <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Cancel</button
-                ><button class="btn btn-primary" type="button">Save Equipment</button>
+                ><button class="btn btn-primary" id="SaveEquipment" type="submit">Save Equipment</button>
             </div>
+            </form>
         </div>
     </div>
 </div>
