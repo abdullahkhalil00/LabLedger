@@ -1,10 +1,133 @@
+@model LabLedger.Models.AdminUsersViewModel
 @{
 	Layout = "_AdminLayout";
 	ViewData["Title"] = "Manage Users";
 }
 
-<div class="admin-page-header"><div><span class="admin-eyebrow">ACCESS DIRECTORY</span><h2>Manage Users</h2><p>Review user accounts and their access roles.</p></div><button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#userModal"><i class="bi bi-person-plus me-2"></i>Add User</button></div>
-<div class="row g-3 mb-4"><div class="col-6 col-xl-3"><div class="module-stat"><i class="bi bi-people"></i><strong>506</strong><span>Total users</span></div></div><div class="col-6 col-xl-3"><div class="module-stat"><i class="bi bi-mortarboard"></i><strong>486</strong><span>Students</span></div></div><div class="col-6 col-xl-3"><div class="module-stat"><i class="bi bi-person-badge"></i><strong>18</strong><span>Lab assistants</span></div></div><div class="col-6 col-xl-3"><div class="module-stat"><i class="bi bi-shield-check"></i><strong>02</strong><span>Administrators</span></div></div></div>
-<div class="module-panel mb-4"><div class="row g-3"><div class="col-lg-5"><label class="form-label">Search users</label><div class="input-group"><span class="input-group-text"><i class="bi bi-search"></i></span><input class="form-control" type="search" placeholder="Search name or email"></div></div><div class="col-md-3"><label class="form-label">Role</label><select class="form-select"><option>All roles</option><option>Student</option><option>Lab Assistant</option><option>Administrator</option></select></div><div class="col-md-4"><label class="form-label">Account status</label><select class="form-select"><option>All statuses</option><option>Active</option><option>Inactive</option></select></div></div></div>
-<div class="module-table table-responsive"><table class="table align-middle"><thead><tr><th>Full name</th><th>Email</th><th>Registration no.</th><th>Role</th><th>Department</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr><td class="fw-semibold">Alex Johnson</td><td>alex.johnson@university.edu</td><td>CS-2026-0142</td><td><span class="role-pill student">Student</span></td><td>Computer Science</td><td><span class="status-badge approved">Active</span></td><td><button class="btn btn-sm btn-light" type="button"><i class="bi bi-pencil"></i></button> <button class="btn btn-sm btn-outline-warning" type="button">Deactivate</button></td></tr><tr><td class="fw-semibold">Samira Khan</td><td>samira.khan@university.edu</td><td>LA-2024-003</td><td><span class="role-pill assistant">Lab Assistant</span></td><td>Electronics</td><td><span class="status-badge approved">Active</span></td><td><button class="btn btn-sm btn-light" type="button"><i class="bi bi-pencil"></i></button> <button class="btn btn-sm btn-outline-warning" type="button">Deactivate</button></td></tr><tr><td class="fw-semibold">Morgan Lee</td><td>morgan.lee@university.edu</td><td>AD-2022-001</td><td><span class="role-pill admin">Administrator</span></td><td>Administration</td><td><span class="status-badge approved">Active</span></td><td><button class="btn btn-sm btn-light" type="button"><i class="bi bi-pencil"></i></button> <button class="btn btn-sm btn-outline-warning" type="button">Deactivate</button></td></tr></tbody></table></div>
-<div class="modal fade" id="userModal" tabindex="-1" aria-labelledby="userModalLabel" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="userModalLabel">Add User</h5><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body"><div class="row g-3"><div class="col-md-6"><label class="form-label">Full name</label><input class="form-control"></div><div class="col-md-6"><label class="form-label">Email</label><input class="form-control" type="email"></div><div class="col-md-6"><label class="form-label">Registration number</label><input class="form-control"></div><div class="col-md-6"><label class="form-label">Role</label><select class="form-select"><option>Student</option><option>Lab Assistant</option><option>Administrator</option></select></div><div class="col-md-6"><label class="form-label">Department</label><input class="form-control"></div></div></div><div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" type="button">Save User</button></div></div></div></div>
+<div class="admin-page-header">
+	<div><span class="admin-eyebrow">ACCESS DIRECTORY</span><h2>Manage Users</h2><p>Review user accounts, applications and access roles.</p></div>
+</div>
+
+<div class="row g-3 mb-4">
+	<div class="col-6 col-xl-3"><div class="module-stat"><i class="bi bi-people"></i><strong>@Model.Users.Count</strong><span>Total users</span></div></div>
+	<div class="col-6 col-xl-3"><div class="module-stat"><i class="bi bi-mortarboard"></i><strong>@Model.StudentCount</strong><span>Users</span></div></div>
+	<div class="col-6 col-xl-3"><div class="module-stat"><i class="bi bi-person-badge"></i><strong>@Model.LabAssistantCount</strong><span>Lab assistants</span></div></div>
+	<div class="col-6 col-xl-3"><div class="module-stat"><i class="bi bi-shield-check"></i><strong>@Model.AdministratorCount</strong><span>Administrators</span></div></div>
+</div>
+
+<div class="module-panel mb-4">
+	<div class="row g-3">
+		<div class="col-lg-7">
+			<label class="form-label" for="userSearch">Search users</label>
+			<div class="input-group"><span class="input-group-text"><i class="bi bi-search"></i></span><input id="userSearch" class="form-control" type="search" placeholder="Search name, email or registration number"></div>
+		</div>
+		<div class="col-md-5 col-lg-3">
+			<label class="form-label" for="roleFilter">Role</label>
+			<select id="roleFilter" class="form-select"><option value="">All roles</option>@foreach (var role in Model.AvailableRoles){<option value="@role">@(role == "LabAssistant" ? "Lab Assistant" : role)</option>}</select>
+		</div>
+	</div>
+</div>
+
+<div class="module-table table-responsive">
+	<table class="table align-middle">
+		<thead><tr><th>Full name</th><th>Email</th><th>Registration no.</th><th>Role</th><th>Department</th><th>Lab assistant application</th><th>Account</th><th>Actions</th></tr></thead>
+		<tbody id="userRows">
+			@foreach (var user in Model.Users)
+			{
+				var roleLabel = user.Roles.Count == 0 ? "No role assigned" : string.Join(", ", user.Roles.Select(role => role == "LabAssistant" ? "Lab Assistant" : role));
+				<tr data-search="@string.Join(" ", user.Name, user.Email, user.RollNo)" data-roles="@string.Join(",", user.Roles)">
+					<td class="fw-semibold">@user.Name</td>
+					<td>@user.Email</td>
+					<td>@user.RollNo</td>
+					<td>@roleLabel</td>
+					<td>@user.Department</td>
+					<td><span class="status-badge @(user.AppliedForLabAssistant ? "approved" : "")">@(user.AppliedForLabAssistant ? "Applied" : "No")</span></td>
+					<td><span class="status-badge @(user.EmailConfirmed ? "approved" : "")">@(user.EmailConfirmed ? "Confirmed" : "Unconfirmed")</span></td>
+					<td>
+						<button class="btn btn-sm btn-light edit-user-button" type="button" data-bs-toggle="modal" data-bs-target="#editUserModal"
+								data-user-id="@user.Id" data-user-name="@user.Name" data-user-email="@user.Email" data-user-username="@user.UserName"
+								data-user-roll="@user.RollNo" data-user-department="@user.Department" data-user-program="@user.Program"
+								data-user-phone="@user.PhoneNumber" data-user-applied="@(user.AppliedForLabAssistant ? "Yes" : "No")" data-current-role="@user.SelectedRole"
+								aria-label="Edit @user.Name"><i class="bi bi-pencil"></i></button>
+					</td>
+				</tr>
+			}
+			@if (Model.Users.Count == 0)
+			{
+				<tr><td colspan="8" class="text-center text-muted py-4">No users found.</td></tr>
+			}
+		</tbody>
+	</table>
+</div>
+
+<div class="modal fade" id="editUserModal" tabindex="-1" aria-labelledby="editUserModalLabel" aria-hidden="true">
+	<div class="modal-dialog modal-lg modal-dialog-centered">
+		<div class="modal-content">
+			<form asp-controller="Admin" asp-action="UpdateUserRole" method="post">
+				@Html.AntiForgeryToken()
+				<input type="hidden" id="editUserId" name="userId" />
+				<div class="modal-header">
+					<div><span class="admin-eyebrow">USER ACCOUNT</span><h5 class="modal-title" id="editUserModalLabel">Edit user role</h5></div>
+					<button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button>
+				</div>
+				<div class="modal-body">
+					<dl class="row mb-4">
+						<dt class="col-sm-4">Full name</dt><dd class="col-sm-8" id="editUserName"></dd>
+						<dt class="col-sm-4">Email</dt><dd class="col-sm-8" id="editUserEmail"></dd>
+						<dt class="col-sm-4">Username</dt><dd class="col-sm-8" id="editUserUsername"></dd>
+						<dt class="col-sm-4">Registration number</dt><dd class="col-sm-8" id="editUserRoll"></dd>
+						<dt class="col-sm-4">Department</dt><dd class="col-sm-8" id="editUserDepartment"></dd>
+						<dt class="col-sm-4">Program</dt><dd class="col-sm-8" id="editUserProgram"></dd>
+						<dt class="col-sm-4">Phone</dt><dd class="col-sm-8" id="editUserPhone"></dd>
+						<dt class="col-sm-4">Lab assistant application</dt><dd class="col-sm-8" id="editUserApplied"></dd>
+					</dl>
+					<div>
+						<label class="form-label" for="editUserRole">Role</label>
+						<select class="form-select" id="editUserRole" name="role" required>
+							@foreach (var role in Model.AvailableRoles)
+							{
+								<option value="@role">@(role == "LabAssistant" ? "Lab Assistant" : role)</option>
+							}
+						</select>
+					</div>
+				</div>
+				<div class="modal-footer">
+					<button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Cancel</button>
+					<button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Save role</button>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+
+<script>
+	const editUserModal = document.getElementById("editUserModal");
+	editUserModal.addEventListener("show.bs.modal", event => {
+		const button = event.relatedTarget;
+		const user = button.dataset;
+		const setText = (id, value) => document.getElementById(id).textContent = value || "Not provided";
+
+		document.getElementById("editUserId").value = user.userId;
+		setText("editUserName", user.userName || user.name);
+		setText("editUserEmail", user.userEmail);
+		setText("editUserUsername", user.userUsername);
+		setText("editUserRoll", user.userRoll);
+		setText("editUserDepartment", user.userDepartment);
+		setText("editUserProgram", user.userProgram);
+		setText("editUserPhone", user.userPhone);
+		setText("editUserApplied", user.userApplied);
+		document.getElementById("editUserRole").value = user.currentRole;
+	});
+
+	const applyUserFilters = () => {
+		const search = document.getElementById("userSearch").value.trim().toLowerCase();
+		const role = document.getElementById("roleFilter").value;
+		for (const row of document.querySelectorAll("#userRows tr[data-search]")) {
+			const matchesSearch = row.dataset.search.toLowerCase().includes(search);
+			const matchesRole = !role || row.dataset.roles.split(",").includes(role);
+			row.hidden = !matchesSearch || !matchesRole;
+		}
+	};
+	document.getElementById("userSearch").addEventListener("input", applyUserFilters);
+	document.getElementById("roleFilter").addEventListener("change", applyUserFilters);
+</script>

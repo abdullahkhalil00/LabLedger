@@ -28,21 +28,21 @@ namespace LabLedger.Areas.Identity.Pages.Account
         private readonly IUserStore<ApplicationUser> _userStore;
         private readonly IUserEmailStore<ApplicationUser> _emailStore;
         private readonly ILogger<RegisterModel> _logger;
-        private readonly IEmailSender _emailSender;
+        // private readonly IEmailSender _emailSender;
 
         public RegisterModel(
     UserManager<ApplicationUser> userManager,
     IUserStore<ApplicationUser> userStore,
     SignInManager<ApplicationUser> signInManager,
-    ILogger<RegisterModel> logger,
-    IEmailSender emailSender)
+    ILogger<RegisterModel> logger
+    )
         {
             _userManager = userManager;
             _userStore = userStore;
             _emailStore = GetEmailStore();
             _signInManager = signInManager;
             _logger = logger;
-            _emailSender = emailSender;
+            // _emailSender = emailSender;
         }
 
         [BindProperty]
@@ -120,6 +120,7 @@ namespace LabLedger.Areas.Identity.Pages.Account
                 user.RollNo = Input.RollNo;
                 user.Department = Input.Department;
                 user.Program = Input.Program;
+                user.AppliedForLabAssistant = Input.ApplyForLabAssistant;
                 
 
                 await _userStore.SetUserNameAsync(
@@ -135,6 +136,18 @@ namespace LabLedger.Areas.Identity.Pages.Account
                 {
                     _logger.LogInformation(
                         "User created a new account with password.");
+                    var defaultRoleResult = await _userManager.AddToRoleAsync(user, "User");
+                    if (!defaultRoleResult.Succeeded)
+                    {
+                        foreach (var error in defaultRoleResult.Errors)
+                        {
+                            ModelState.AddModelError(string.Empty, error.Description);
+                        }
+
+                        await _userManager.DeleteAsync(user);
+                        return Page();
+                    }
+
                     // Add Lab Assistant application claim only if user selected checkbox
                     if (Input.ApplyForLabAssistant)
                     {
@@ -178,10 +191,10 @@ namespace LabLedger.Areas.Identity.Pages.Account
                         },
                         protocol: Request.Scheme);
 
-                    await _emailSender.SendEmailAsync(
-                        Input.Email,
-                        "Confirm your email",
-                        $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
+                    // await _emailSender.SendEmailAsync(
+                    //     Input.Email,
+                    //     "Confirm your email",
+                    //     $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
 
                     if (_userManager.Options.SignIn.RequireConfirmedAccount)
                     {

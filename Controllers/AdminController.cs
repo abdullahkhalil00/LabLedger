@@ -3,22 +3,31 @@ using LabRepo;
 using Laboratory;
 using Equipmentnamespace;
 using CategoryModel;
+using LabLedger.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+[Authorize(Roles = "Admin")]
 public class AdminController : Controller
 {
     private readonly IGenericRepo<LaboratoryModel> _labRepo;
     private readonly IGenericRepo<EquipmentCatalog> _equipmentRepo;
-    private readonly IGenericRepo<ApplicationUser> _userRepo;
     private readonly IGenericRepo<Category> _categoryRepo;
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly RoleManager<IdentityRole> _roleManager;
     public AdminController(
         IGenericRepo<LaboratoryModel> labrepo,
         IGenericRepo<EquipmentCatalog> equipmentRepo,
-        IGenericRepo<ApplicationUser> userRepo,
-        IGenericRepo<Category> categoryRepo)
+        IGenericRepo<Category> categoryRepo,
+        UserManager<ApplicationUser> userManager,
+        RoleManager<IdentityRole> roleManager)
     {
         _labRepo = labrepo;
         _equipmentRepo = equipmentRepo;
-        _userRepo = userRepo;
         _categoryRepo = categoryRepo;
+        _userManager = userManager;
+        _roleManager = roleManager;
     }
 
     public IActionResult Dashboard() => View();
@@ -258,9 +267,70 @@ public class AdminController : Controller
     [HttpGet]
     public async Task<IActionResult> Users()
     {
-        var users = await _userRepo.GetAllAsync();
+        var users = await _userManager.Users
+            .OrderBy(user => user.Name)
+            .ToListAsync();
+        var userRows = new List<AdminUserViewModel>();
 
-        return View(users);
+        foreach (var user in users)
+        {
+            var roles = await _userManager.GetRolesAsync(user);
+            userRows.Add(new AdminUserViewModel
+            {
+                Id = user.Id,
+                Name = user.Name,
+                Email = user.Email,
+                UserName = user.UserName,
+                RollNo = user.RollNo,
+                Department = user.Department,
+                Program = user.Program,
+                PhoneNumber = user.PhoneNumber,
+                EmailConfirmed = user.EmailConfirmed,
+                AppliedForLabAssistant = user.AppliedForLabAssistant,
+                Roles = roles.ToList()
+            });
+        }
+
+        var model = new AdminUsersViewModel
+        {
+            Users = userRows,
+            AvailableRoles = await _roleManager.Roles
+                .Select(role => role.Name!)
+                .OrderBy(role => role)
+                .ToListAsync()
+        };
+
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateUserRole(string userId, string role)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user == null)
+            return NotFound();
+
+        if (string.IsNullOrWhiteSpace(role) || !await _roleManager.RoleExistsAsync(role))
+            return BadRequest("The selected role is not valid.");
+
+        var currentRoles = await _userManager.GetRolesAsync(user);
+        if (!currentRoles.Contains(role))
+        {
+            var addResult = await _userManager.AddToRoleAsync(user, role);
+            if (!addResult.Succeeded)
+                return BadRequest(string.Join(" ", addResult.Errors.Select(error => error.Description)));
+        }
+
+        var rolesToRemove = currentRoles.Where(currentRole => currentRole != role).ToList();
+        if (rolesToRemove.Count > 0)
+        {
+            var removeResult = await _userManager.RemoveFromRolesAsync(user, rolesToRemove);
+            if (!removeResult.Succeeded)
+                return BadRequest(string.Join(" ", removeResult.Errors.Select(error => error.Description)));
+        }
+
+        return RedirectToAction(nameof(Users));
     }
 
     public IActionResult Reports() => View();

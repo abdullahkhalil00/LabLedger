@@ -18,8 +18,9 @@
                 <p>Login to access your LabLedger account.</p>
             </div>
 
-            <form id="account" method="post">
-                <div asp-validation-summary="ModelOnly" class="text-danger small mb-3" role="alert"></div>
+            <form id="account" asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl" method="post">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="All" class="text-danger small mb-3" role="alert"></div>
 
                 <div class="mb-3">
                     <label asp-for="Input.Email" class="form-label">Email Address</label>

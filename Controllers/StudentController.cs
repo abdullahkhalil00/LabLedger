@@ -1,16 +1,17 @@
 using LabLedger.Repositories;
 using Microsoft.AspNetCore.Mvc;
 using Equipmentnamespace;
+using Microsoft.AspNetCore.Authorization;
 namespace LabLedger.Controllers
 {
+    // [Authorize]
     public class StudentController : Controller
     {
-        // private readonly IEquipmentCatalog _equipmentCatalog;
-
-        // public StudentController(IEquipmentCatalog equipmentCatalog)
-        // {
-        //     _equipmentCatalog = equipmentCatalog;
-        // }
+private readonly IGenericRepo<EquipmentCatalog> _equipmentRepo;
+         public StudentController(IGenericRepo<EquipmentCatalog> equipmentCatalog)
+         {
+             _equipmentRepo = equipmentCatalog;
+         }
 
         public IActionResult Dashboard() => View("Dashbord");
 
@@ -19,10 +20,10 @@ namespace LabLedger.Controllers
             return View();
         }
 
-        public IActionResult Equipment()
+        public async Task<IActionResult> Equipment()
         {
-            // var result = _equipmentCatalog.GetAllEquipments();
-            return View();
+            var result = await _equipmentRepo.GetAllAsync();
+            return View(result);
         }
 
         public IActionResult EquipmentDetails(int? id) => View();
