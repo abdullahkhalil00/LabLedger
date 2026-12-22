@@ -1,8 +1,19 @@
+@model LabLedger.Models.ViewModels.StudentLoansViewModel
 @{
 	Layout = "_StudentLayout";
 	ViewData["Title"] = "My Borrowed Equipment";
 }
 
 <div class="student-page-header"><div><span class="module-eyebrow">CURRENT LOANS</span><h2>My Borrowed Equipment</h2><p>Keep track of equipment currently issued to you and upcoming return dates.</p></div><a class="btn btn-outline-primary" asp-action="ReportDamage"><i class="bi bi-exclamation-triangle me-2"></i>Report Damage</a></div>
-<div class="row g-3 mb-4"><div class="col-6 col-md-4"><div class="module-stat"><i class="bi bi-box-seam"></i><strong>02</strong><span>Items borrowed</span></div></div><div class="col-6 col-md-4"><div class="module-stat"><i class="bi bi-calendar-check"></i><strong>01</strong><span>Due this week</span></div></div><div class="col-6 col-md-4"><div class="module-stat"><i class="bi bi-exclamation-circle"></i><strong>00</strong><span>Overdue items</span></div></div></div>
-<div class="module-table table-responsive"><table class="table align-middle"><thead><tr><th>Equipment</th><th>Laboratory</th><th>Issue date</th><th>Expected return</th><th>Status</th></tr></thead><tbody><tr><td class="fw-semibold">Arduino Uno R3</td><td>Computer Lab 01</td><td>06 Nov 2026</td><td>13 Nov 2026</td><td><span class="status-badge approved">Issued</span></td></tr><tr class="table-warning"><td class="fw-semibold">Raspberry Pi 4</td><td>Computer Lab 02</td><td>01 Nov 2026</td><td>08 Nov 2026</td><td><span class="status-badge rejected">Overdue</span></td></tr></tbody></table></div>
+<div class="row g-3 mb-4"><div class="col-6 col-md-4"><div class="module-stat"><i class="bi bi-box-seam"></i><strong>@Model.BorrowedCount</strong><span>Items borrowed</span></div></div><div class="col-6 col-md-4"><div class="module-stat"><i class="bi bi-calendar-check"></i><strong>@Model.DueThisWeekCount</strong><span>Due this week</span></div></div><div class="col-6 col-md-4"><div class="module-stat"><i class="bi bi-exclamation-circle"></i><strong>@Model.OverdueCount</strong><span>Overdue items</span></div></div></div>
+<div class="module-table table-responsive"><table class="table align-middle"><thead><tr><th>Equipment</th><th>Laboratory</th><th>Issue date</th><th>Expected return</th><th>Status</th></tr></thead><tbody>
+@if (Model.Loans.Count == 0) { <tr><td colspan="5" class="text-center text-muted py-4">You have no equipment loan history.</td></tr> }
+else
+{
+	@foreach (var loan in Model.Loans)
+	{
+		var statusClass = loan.Status == "Returned" ? "approved" : loan.Status == "Overdue" ? "rejected" : "pending";
+		<tr class="@(loan.Status == "Overdue" ? "table-warning" : "")"><td class="fw-semibold">@loan.EquipmentName <small class="text-muted">(@loan.Quantity)</small></td><td>@loan.LaboratoryName</td><td>@loan.IssuedAt.ToString("dd MMM yyyy")</td><td>@loan.DueAt.ToString("dd MMM yyyy")</td><td><span class="status-badge @statusClass">@loan.Status</span></td></tr>
+	}
+}
+</tbody></table></div>

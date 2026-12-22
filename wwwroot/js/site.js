@@ -57,7 +57,7 @@ $('.edit-equipment').click(function () {
     $('#Condition').val(equipment.condition);
     $('#Description').val(equipment.description);
     $('#Quantity').val(equipment.quantity);
-    $('#Laboratory').val(equipment.labname);
+    $('#Laboratory').val(equipment.laboratoryId || '');
     $('#equipmentModalLabel').text('Update Equipment');
     $('#SaveEquipment').text('Update Equipment');
     bootstrap.Modal.getOrCreateInstance(document.getElementById('equipmentModal')).show();
@@ -76,7 +76,8 @@ $('#SaveEquipment').click(function (e) {
             EquipmentName: $('#EquipmentName').val(),
             Category: $('#Category').val(),
             Quantity: $('#Quantity').val(),
-            labname: $('#Laboratory').val(),
+            laboratoryId: $('#Laboratory').val() || null,
+            labname: $('#Laboratory option:selected').data('name') || '',
             Condition: $('#Condition').val(),
             Description: $('#Description').val()
         },

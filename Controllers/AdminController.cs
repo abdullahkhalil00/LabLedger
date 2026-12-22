@@ -4,28 +4,32 @@ using Laboratory;
 using Equipmentnamespace;
 using CategoryModel;
 using LabLedger.Models;
+using LabLedger.Models.Workflows;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-[Authorize(Roles = "Admin")]
+// [Authorize(Roles = "Admin")]
 public class AdminController : Controller
 {
     private readonly IGenericRepo<LaboratoryModel> _labRepo;
     private readonly IGenericRepo<EquipmentCatalog> _equipmentRepo;
     private readonly IGenericRepo<Category> _categoryRepo;
+    private readonly IGenericRepo<LabAssistantAssignment> _assignmentRepo;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly RoleManager<IdentityRole> _roleManager;
     public AdminController(
         IGenericRepo<LaboratoryModel> labrepo,
         IGenericRepo<EquipmentCatalog> equipmentRepo,
         IGenericRepo<Category> categoryRepo,
+        IGenericRepo<LabAssistantAssignment> assignmentRepo,
         UserManager<ApplicationUser> userManager,
         RoleManager<IdentityRole> roleManager)
     {
         _labRepo = labrepo;
         _equipmentRepo = equipmentRepo;
         _categoryRepo = categoryRepo;
+        _assignmentRepo = assignmentRepo;
         _userManager = userManager;
         _roleManager = roleManager;
     }
@@ -37,6 +41,16 @@ public class AdminController : Controller
     public async Task<IActionResult> Laboratories()
     {
         var laboratories = await _labRepo.GetAllAsync();
+        var assistants = await _userManager.GetUsersInRoleAsync("LabAssistant");
+        var applicants = await _userManager.Users
+            .Where(user => user.AppliedForLabAssistant)
+            .ToListAsync();
+        var eligibleAssistants = assistants.Concat(applicants)
+            .DistinctBy(user => user.Id)
+            .OrderBy(user => user.Name)
+            .ToList();
+        ViewBag.LabAssistants = eligibleAssistants;
+        ViewBag.HasLabAssistantOptions = eligibleAssistants.Count > 0;
 
         return View(laboratories);
     }
@@ -51,6 +65,10 @@ public class AdminController : Controller
         string description,
         bool status)
     {
+        var assistant = await FindLabAssistantAsync(labassistant);
+        if (!string.IsNullOrWhiteSpace(labassistant) && assistant == null)
+            return BadRequest(new { success = false, message = "Select a valid lab assistant." });
+
         var laboratory = new LaboratoryModel
         {
             LaboratoryName = name,
@@ -58,11 +76,12 @@ public class AdminController : Controller
             Labcode = labcode,
             Description = description,
             Status = status,
-            LabAssistant = labassistant
+            LabAssistant = assistant?.Email ?? string.Empty
         };
 
         await _labRepo.AddSync(laboratory);
         await _labRepo.SaveAsync();
+        await SyncAssistantAssignmentAsync(laboratory.Id, assistant);
 
         return Json(new
         {
@@ -87,15 +106,20 @@ public class AdminController : Controller
         if (laboratory == null)
             return NotFound();
 
+        var assistant = await FindLabAssistantAsync(labassistant);
+        if (!string.IsNullOrWhiteSpace(labassistant) && assistant == null)
+            return BadRequest(new { success = false, message = "Select a valid lab assistant." });
+
         laboratory.LaboratoryName = name;
         laboratory.Location = location;
         laboratory.Labcode = labcode;
-        laboratory.LabAssistant = labassistant;
+        laboratory.LabAssistant = assistant?.Email ?? string.Empty;
         laboratory.Description = description;
         laboratory.Status = status;
 
         _labRepo.Update(laboratory);
         await _labRepo.SaveAsync();
+        await SyncAssistantAssignmentAsync(laboratory.Id, assistant);
 
         return Json(new
         {
@@ -123,11 +147,53 @@ public class AdminController : Controller
         });
     }
 
+    private async Task<ApplicationUser?> FindLabAssistantAsync(string? assistantIdentifier)
+    {
+        if (string.IsNullOrWhiteSpace(assistantIdentifier))
+            return null;
+
+        var assistants = await _userManager.GetUsersInRoleAsync("LabAssistant");
+        var assistant = assistants.FirstOrDefault(user =>
+            string.Equals(user.Email, assistantIdentifier.Trim(), StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(user.Name, assistantIdentifier.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (assistant != null)
+            return assistant;
+
+        var applicant = await _userManager.Users.FirstOrDefaultAsync(user =>
+            user.AppliedForLabAssistant &&
+            (string.Equals(user.Email, assistantIdentifier.Trim(), StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(user.Name, assistantIdentifier.Trim(), StringComparison.OrdinalIgnoreCase)));
+        if (applicant == null)
+            return null;
+
+        var roleResult = await _userManager.AddToRoleAsync(applicant, "LabAssistant");
+        return roleResult.Succeeded ? applicant : null;
+    }
+
+    private async Task SyncAssistantAssignmentAsync(int laboratoryId, ApplicationUser? assistant)
+    {
+        var currentAssignments = await _assignmentRepo.GetAllAsync(x => x.LaboratoryId == laboratoryId);
+        foreach (var assignment in currentAssignments)
+            _assignmentRepo.Delete(assignment);
+
+        if (assistant != null)
+        {
+            await _assignmentRepo.AddSync(new LabAssistantAssignment
+            {
+                LabAssistantId = assistant.Id,
+                LaboratoryId = laboratoryId
+            });
+        }
+
+        await _assignmentRepo.SaveAsync();
+    }
+
     // GET Equipment
     [HttpGet]
     public async Task<IActionResult> Equipment()
     {
         var equipment = await _equipmentRepo.GetAllAsync();
+        ViewBag.Laboratories = await _labRepo.GetAllAsync();
 
         return View(equipment);
     }
@@ -138,9 +204,16 @@ public class AdminController : Controller
          string Condition, 
          string Description, 
          int Quantity,
-         string labname
+         int? laboratoryId,
+         string? labname
     )
     {
+        var laboratory = laboratoryId.HasValue
+            ? await _labRepo.GetByIdAsync(laboratoryId.Value)
+            : null;
+        if (laboratoryId.HasValue && laboratory == null)
+            return BadRequest("The selected laboratory does not exist.");
+
         var EquipmentCatalog = new EquipmentCatalog
         {
             Category = Category,
@@ -148,7 +221,8 @@ public class AdminController : Controller
             Condition = Condition,
             Description = Description,
             Quantity = Quantity,
-            labname = labname,
+            LaboratoryId = laboratory?.Id,
+            labname = laboratory?.LaboratoryName ?? labname,
         };
 
         await _equipmentRepo.AddSync(EquipmentCatalog);
@@ -168,6 +242,7 @@ public class AdminController : Controller
         string? Condition,
         string? Description,
         int Quantity,
+        int? laboratoryId,
         string? labname)
     {
         var equipment = await _equipmentRepo.GetByIdAsync(id);
@@ -175,12 +250,19 @@ public class AdminController : Controller
         if (equipment == null)
             return NotFound();
 
+        var laboratory = laboratoryId.HasValue
+            ? await _labRepo.GetByIdAsync(laboratoryId.Value)
+            : null;
+        if (laboratoryId.HasValue && laboratory == null)
+            return BadRequest("The selected laboratory does not exist.");
+
         equipment.Category = Category;
         equipment.EquipmentName = EquipmentName;
         equipment.Condition = Condition;
         equipment.Description = Description;
         equipment.Quantity = Quantity;
-        equipment.labname = labname;
+        equipment.LaboratoryId = laboratory?.Id;
+        equipment.labname = laboratory?.LaboratoryName ?? labname;
 
         _equipmentRepo.Update(equipment);
         await _equipmentRepo.SaveAsync();

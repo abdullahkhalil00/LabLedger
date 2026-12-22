@@ -1,5 +1,6 @@
 using LabLedger.Data;
 using Microsoft.EntityFrameworkCore;
+using System.Linq.Expressions;
 
 public class GenericRepo<T> : IGenericRepo<T>
  where T : class
@@ -16,9 +17,13 @@ public class GenericRepo<T> : IGenericRepo<T>
         return await _dbSet.FindAsync(id);
     }
 
-    public async Task<IEnumerable<T>> GetAllAsync()
+    public async Task<IEnumerable<T>> GetAllAsync(Expression<Func<T, bool>>? filter = null)
     {
-        return await _dbSet.ToListAsync();
+        IQueryable<T> query = _dbSet;
+        if (filter != null)
+            query = query.Where(filter);
+
+        return await query.ToListAsync();
     }
     public async Task AddSync(T entity)
     {

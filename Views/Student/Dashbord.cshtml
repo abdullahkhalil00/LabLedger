@@ -1,4 +1,5 @@
 
+@model LabLedger.Models.ViewModels.StudentDashboardViewModel
 @{
     ViewData["Title"] = "Student Dashboard";
     Layout = "~/Views/Shared/_StudentLayout.cshtml"; 
@@ -15,7 +16,7 @@
         <!-- Welcome Banner -->
         <div class="dashboard-welcome">
             <div>
-                <h3>Welcome to LabLedger!</h3>
+                <h3>Welcome, @Model.StudentName!</h3>
                 <p>
                     Manage your laboratory reservations and
                     keep track of your borrowed equipment.
@@ -41,7 +42,7 @@
                     </div>
                     <div>
                         <p>Available Equipment</p>
-                        <h3>120</h3>
+                        <h3>@Model.AvailableEquipmentCount</h3>
                         <small>Across all laboratories</small>
                     </div>
                 </div>
@@ -54,7 +55,7 @@
                     </div>
                     <div>
                         <p>Active Reservations</p>
-                        <h3>03</h3>
+                        <h3>@Model.ActiveReservationCount</h3>
                         <small>Your current bookings</small>
                     </div>
                 </div>
@@ -67,7 +68,7 @@
                     </div>
                     <div>
                         <p>Borrowed Equipment</p>
-                        <h3>02</h3>
+                        <h3>@Model.BorrowedEquipmentCount</h3>
                         <small>Currently in your possession</small>
                     </div>
                 </div>
@@ -80,7 +81,7 @@
                     </div>
                     <div>
                         <p>Pending Requests</p>
-                        <h3>01</h3>
+                        <h3>@Model.PendingReservationCount</h3>
                         <small>Awaiting approval</small>
                     </div>
                 </div>
@@ -164,53 +165,18 @@
                     </thead>
 
                     <tbody>
-                        <tr>
-                            <td>
-                                <div class="equipment-name">
-                                    <i class="bi bi-cpu"></i>
-                                    Arduino Uno
-                                </div>
-                            </td>
-                            <td>Computer Lab 01</td>
-                            <td>09 Nov 2026</td>
-                            <td>
-                                <span class="status-badge approved">
-                                    Approved
-                                </span>
-                            </td>
-                        </tr>
-
-                        <tr>
-                            <td>
-                                <div class="equipment-name">
-                                    <i class="bi bi-display"></i>
-                                    Oscilloscope
-                                </div>
-                            </td>
-                            <td>Electronics Lab</td>
-                            <td>11 Nov 2026</td>
-                            <td>
-                                <span class="status-badge pending">
-                                    Pending
-                                </span>
-                            </td>
-                        </tr>
-
-                        <tr>
-                            <td>
-                                <div class="equipment-name">
-                                    <i class="bi bi-router"></i>
-                                    Network Switch
-                                </div>
-                            </td>
-                            <td>Networking Lab</td>
-                            <td>12 Nov 2026</td>
-                            <td>
-                                <span class="status-badge rejected">
-                                    Rejected
-                                </span>
-                            </td>
-                        </tr>
+                        @if (Model.RecentReservations.Count == 0)
+                        {
+                            <tr><td colspan="4" class="text-center text-muted py-4">You have no reservation requests yet.</td></tr>
+                        }
+                        else
+                        {
+                            @foreach (var reservation in Model.RecentReservations)
+                            {
+                                var statusClass = reservation.Status == "Approved" || reservation.Status == "Issued" ? "approved" : reservation.Status == "Rejected" || reservation.Status == "Cancelled" ? "rejected" : "pending";
+                                <tr><td><div class="equipment-name"><i class="bi bi-cpu"></i>@reservation.EquipmentName</div></td><td>@reservation.LaboratoryName</td><td>@reservation.ReservationDate.ToString("dd MMM yyyy")</td><td><span class="status-badge @statusClass">@reservation.Status</span></td></tr>
+                            }
+                        }
                     </tbody>
                 </table>
             </div>
@@ -225,45 +191,17 @@
                 </div>
             </div>
 
-            <div class="borrowed-card">
-                <div class="borrowed-equipment-icon">
-                    <i class="bi bi-motherboard"></i>
-                </div>
-
-                <div class="borrowed-details">
-                    <h6>Arduino Uno</h6>
-                    <p>Computer Lab 01</p>
-                </div>
-
-                <div class="return-date">
-                    <small>Return Date</small>
-                    <h6>13 Nov 2026</h6>
-                </div>
-
-                <span class="status-badge approved">
-                    Issued
-                </span>
-            </div>
-
-            <div class="borrowed-card">
-                <div class="borrowed-equipment-icon">
-                    <i class="bi bi-usb-plug"></i>
-                </div>
-
-                <div class="borrowed-details">
-                    <h6>Raspberry Pi</h6>
-                    <p>Computer Lab 02</p>
-                </div>
-
-                <div class="return-date">
-                    <small>Return Date</small>
-                    <h6>15 Nov 2026</h6>
-                </div>
-
-                <span class="status-badge approved">
-                    Issued
-                </span>
-            </div>
+            @if (Model.ActiveLoans.Count == 0)
+            {
+                <p class="text-muted">You do not have any equipment checked out.</p>
+            }
+            else
+            {
+                @foreach (var loan in Model.ActiveLoans)
+                {
+                    <div class="borrowed-card"><div class="borrowed-equipment-icon"><i class="bi bi-motherboard"></i></div><div class="borrowed-details"><h6>@loan.EquipmentName</h6><p>@loan.LaboratoryName</p></div><div class="return-date"><small>Return Date</small><h6>@loan.DueAt.ToString("dd MMM yyyy")</h6></div><span class="status-badge @(loan.Status == "Overdue" ? "rejected" : "approved")">@loan.Status</span></div>
+                }
+            }
         </div>
 
         <footer class="dashboard-footer">

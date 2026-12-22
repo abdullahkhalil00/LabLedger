@@ -1,3 +1,4 @@
+@model LabLedger.Models.ViewModels.StudentEquipmentDetailsViewModel
 @{
     Layout = "_StudentLayout";
     ViewData["Title"] = "Equipment Details";
@@ -14,13 +15,30 @@
     </div>
     <div class="col-lg-7">
         <div class="module-panel h-100">
-            <div class="d-flex justify-content-between align-items-start gap-3 mb-3"><div><span class="badge text-bg-light mb-2">Computing</span><h3>Arduino Uno R3</h3></div><span class="status-badge approved">Available</span></div>
-            <p class="text-muted">A programmable microcontroller board suitable for electronics prototypes, sensor experiments, and introductory embedded systems work.</p>
-            <div class="row g-3 my-3"><div class="col-sm-6"><div class="detail-item"><small>Laboratory</small><strong>Computer Lab 01</strong></div></div><div class="col-sm-6"><div class="detail-item"><small>Quantity available</small><strong>12 of 15 units</strong></div></div></div>
-            <hr>
-            <h5>Specifications</h5>
-            <dl class="row small mb-4"><dt class="col-sm-5 text-muted">Microcontroller</dt><dd class="col-sm-7">ATmega328P</dd><dt class="col-sm-5 text-muted">Digital I/O pins</dt><dd class="col-sm-7">14</dd><dt class="col-sm-5 text-muted">Operating voltage</dt><dd class="col-sm-7">5V</dd><dt class="col-sm-5 text-muted">Connectivity</dt><dd class="col-sm-7">USB Type-B</dd></dl>
-            <a class="btn btn-primary" asp-action="MyReservations"><i class="bi bi-calendar-plus me-2"></i>Reserve Equipment</a>
+            <div class="d-flex justify-content-between align-items-start gap-3 mb-3"><div><span class="badge text-bg-light mb-2">@Model.Equipment.Category</span><h3>@Model.Equipment.EquipmentName</h3></div><span class="status-badge @(Model.IsUsable && Model.AvailableQuantity > 0 ? "approved" : "pending")">@(!Model.IsUsable ? Model.Equipment.Condition : Model.AvailableQuantity > 0 ? "Available" : "Unavailable")</span></div>
+            <p class="text-muted">@(string.IsNullOrWhiteSpace(Model.Equipment.Description) ? "No additional description is available." : Model.Equipment.Description)</p>
+            <div class="row g-3 my-3"><div class="col-sm-6"><div class="detail-item"><small>Recorded laboratory</small><strong>@(Model.Equipment.labname ?? "Select an active laboratory")</strong></div></div><div class="col-sm-6"><div class="detail-item"><small>Quantity available</small><strong>@Model.AvailableQuantity of @Model.Equipment.Quantity units</strong></div></div></div>
+            @if (TempData["SuccessMessage"] is string message) { <div class="alert alert-success">@message</div> }
+            @if (Model.IsUsable && Model.AvailableQuantity > 0 && Model.Laboratories.Count > 0)
+            {
+                <hr><h5>Request a reservation</h5>
+                <form asp-action="CreateReservation" method="post">
+                    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+                    <input type="hidden" name="EquipmentId" value="@Model.Equipment.Id" />
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6"><label class="form-label" for="LaboratoryId">Laboratory</label><select class="form-select" id="LaboratoryId" name="LaboratoryId" required><option value="">Select laboratory</option>@foreach (var lab in Model.Laboratories) { <option value="@lab.Id" selected="@(Model.Input.LaboratoryId == lab.Id || Model.Input.LaboratoryId == 0 && Model.SuggestedLaboratoryId == lab.Id)">@lab.LaboratoryName</option> }</select></div>
+                        <div class="col-sm-6"><label class="form-label" for="ReservationDate">Reservation date</label><input class="form-control" id="ReservationDate" name="ReservationDate" type="date" value="@(Model.Input.ReservationDate == default ? "" : Model.Input.ReservationDate.ToString("yyyy-MM-dd"))" min="@DateTime.Today.ToString("yyyy-MM-dd")" required /></div>
+                        <div class="col-sm-4"><label class="form-label" for="StartTime">Start time</label><input class="form-control" id="StartTime" name="StartTime" type="time" value="@Model.Input.StartTime.ToString("HH:mm")" step="900" required /></div>
+                        <div class="col-sm-4"><label class="form-label" for="EndTime">End time</label><input class="form-control" id="EndTime" name="EndTime" type="time" value="@Model.Input.EndTime.ToString("HH:mm")" step="900" required /></div>
+                        <div class="col-sm-4"><label class="form-label" for="Quantity">Quantity</label><input class="form-control" id="Quantity" name="Quantity" type="number" min="1" max="@Model.AvailableQuantity" value="@Model.Input.Quantity" required /></div>
+                    </div>
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-calendar-plus me-2"></i>Submit Reservation</button>
+                </form>
+            }
+            else
+            {
+                <p class="text-muted mb-0">@(Model.Laboratories.Count == 0 ? "No active laboratories are available for reservations." : !Model.IsUsable ? "This equipment is not in a reservable condition." : "There is no available stock to reserve.")</p>
+            }
         </div>
     </div>
 </div>

@@ -20,6 +20,8 @@ namespace Equipmentnamespace
         
         public int Quantity { get; set; }
 
-        public string? labname{get ; set ;}
+        public int? LaboratoryId { get; set; }
+
+        public string? labname { get; set; }
     }
 }
