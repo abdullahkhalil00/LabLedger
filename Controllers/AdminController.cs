@@ -4,7 +4,9 @@ using Laboratory;
 using Equipmentnamespace;
 using CategoryModel;
 using LabLedger.Models;
+using LabLedger.Data;
 using LabLedger.Models.Workflows;
+using LabLedger.Models.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -18,13 +20,15 @@ public class AdminController : Controller
     private readonly IGenericRepo<LabAssistantAssignment> _assignmentRepo;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly RoleManager<IdentityRole> _roleManager;
+    private readonly ApplicationDbContext _context;
     public AdminController(
         IGenericRepo<LaboratoryModel> labrepo,
         IGenericRepo<EquipmentCatalog> equipmentRepo,
         IGenericRepo<Category> categoryRepo,
         IGenericRepo<LabAssistantAssignment> assignmentRepo,
         UserManager<ApplicationUser> userManager,
-        RoleManager<IdentityRole> roleManager)
+        RoleManager<IdentityRole> roleManager,
+        ApplicationDbContext context)
     {
         _labRepo = labrepo;
         _equipmentRepo = equipmentRepo;
@@ -32,9 +36,135 @@ public class AdminController : Controller
         _assignmentRepo = assignmentRepo;
         _userManager = userManager;
         _roleManager = roleManager;
+        _context = context;
     }
 
-    public IActionResult Dashboard() => View();
+    public async Task<IActionResult> Dashboard()
+    {
+        var students = await _userManager.GetUsersInRoleAsync("User");
+        var assistants = await _userManager.GetUsersInRoleAsync("LabAssistant");
+        var currentAdmin = await _userManager.GetUserAsync(User);
+        var equipment = await _context.EquipmentCatalogs.AsNoTracking().ToListAsync();
+        var activeLoans = await _context.EquipmentLoans.AsNoTracking()
+            .Where(loan => loan.ReturnedAt == null)
+            .Select(loan => loan.EquipmentId)
+            .Distinct()
+            .ToListAsync();
+        var issuedEquipmentIds = activeLoans.ToHashSet();
+        var maintenanceEquipment = equipment.Count(item => !IsUsable(item.Condition));
+        var issuedEquipment = equipment.Count(item =>
+            IsUsable(item.Condition) && issuedEquipmentIds.Contains(item.Id));
+        var availableEquipment = equipment.Count(item =>
+            IsUsable(item.Condition) && !issuedEquipmentIds.Contains(item.Id));
+
+        var recentReservations = await _context.EquipmentReservations.AsNoTracking()
+            .OrderByDescending(reservation => reservation.RequestedAtUtc)
+            .Take(5)
+            .ToListAsync();
+        var usersById = await _userManager.Users.AsNoTracking().ToDictionaryAsync(user => user.Id);
+        var equipmentById = equipment.ToDictionary(item => item.Id);
+        var laboratoriesById = await _context.Laboratories.AsNoTracking()
+            .ToDictionaryAsync(laboratory => laboratory.Id);
+
+        var reservationRows = recentReservations.Select(reservation => new ReservationRowViewModel
+        {
+            Id = reservation.Id,
+            StudentName = usersById.TryGetValue(reservation.StudentId, out var student)
+                ? student.Name
+                : "Unknown student",
+            RegistrationNumber = student?.RollNo ?? string.Empty,
+            EquipmentName = equipmentById.TryGetValue(reservation.EquipmentId, out var reservedEquipment)
+                ? reservedEquipment.EquipmentName ?? "Unknown equipment"
+                : "Unknown equipment",
+            LaboratoryName = laboratoriesById.TryGetValue(reservation.LaboratoryId, out var laboratory)
+                ? laboratory.LaboratoryName
+                : "Unknown laboratory",
+            ReservationDate = reservation.ReservationDate,
+            StartTime = reservation.StartTime,
+            EndTime = reservation.EndTime,
+            Quantity = reservation.Quantity,
+            Status = reservation.Status
+        }).ToList();
+
+        var recentLoans = await _context.EquipmentLoans.AsNoTracking()
+            .OrderByDescending(loan => loan.ReturnedAt ?? loan.IssuedAt)
+            .Take(5)
+            .ToListAsync();
+        var recentMaintenance = await _context.MaintenanceRequests.AsNoTracking()
+            .OrderByDescending(request => request.ReportedAt)
+            .Take(5)
+            .ToListAsync();
+        var activities = new List<(DateTime OccurredAt, AdminDashboardActivityViewModel Activity)>();
+
+        foreach (var loan in recentLoans)
+        {
+            var returned = loan.ReturnedAt.HasValue;
+            var studentName = usersById.TryGetValue(loan.StudentId, out var loanStudent)
+                ? loanStudent.Name
+                : "Unknown student";
+            var equipmentName = equipmentById.TryGetValue(loan.EquipmentId, out var loanEquipment)
+                ? loanEquipment.EquipmentName ?? "Unknown equipment"
+                : "Unknown equipment";
+            var occurredAt = loan.ReturnedAt ?? loan.IssuedAt;
+            activities.Add((occurredAt, new AdminDashboardActivityViewModel
+            {
+                Icon = returned ? "bi-arrow-return-left" : "bi-box-arrow-up",
+                Title = $"{equipmentName} {(returned ? "returned" : "issued")}",
+                Detail = $"{studentName} · {occurredAt.ToLocalTime():dd MMM yyyy h:mm tt}",
+                Status = returned ? "Returned" : "Issued"
+            }));
+        }
+
+        foreach (var request in recentMaintenance)
+        {
+            var reporterName = usersById.TryGetValue(request.ReportedByUserId, out var reporter)
+                ? reporter.Name
+                : "Unknown user";
+            var equipmentName = equipmentById.TryGetValue(request.EquipmentId, out var reportedEquipment)
+                ? reportedEquipment.EquipmentName ?? "Unknown equipment"
+                : "Unknown equipment";
+            activities.Add((request.ReportedAt, new AdminDashboardActivityViewModel
+            {
+                Icon = "bi-exclamation-triangle",
+                Title = $"{equipmentName} maintenance reported",
+                Detail = $"{reporterName} · {request.ReportedAt.ToLocalTime():dd MMM yyyy h:mm tt}",
+                Status = request.Status
+            }));
+        }
+
+        var activeReservationCount = await _context.EquipmentReservations.AsNoTracking()
+            .CountAsync(reservation => reservation.Status == WorkflowStatuses.Pending ||
+                                       reservation.Status == WorkflowStatuses.Approved);
+        var pendingMaintenanceCount = await _context.MaintenanceRequests.AsNoTracking()
+            .CountAsync(request => request.Status != WorkflowStatuses.Completed);
+
+        return View(new AdminDashboardViewModel
+        {
+            AdminName = string.IsNullOrWhiteSpace(currentAdmin?.Name)
+                ? currentAdmin?.UserName ?? "Administrator"
+                : currentAdmin.Name,
+            TotalStudents = students.Count,
+            LabAssistantCount = assistants.Count,
+            LaboratoryCount = await _context.Laboratories.CountAsync(),
+            TotalEquipment = equipment.Count,
+            ActiveReservationCount = activeReservationCount,
+            PendingMaintenanceCount = pendingMaintenanceCount,
+            IssuedEquipment = issuedEquipment,
+            MaintenanceEquipment = maintenanceEquipment,
+            AvailableEquipment = availableEquipment,
+            RecentReservations = reservationRows,
+            RecentEquipmentActivity = activities
+                .OrderByDescending(item => item.OccurredAt)
+                .Take(5)
+                .Select(item => item.Activity)
+                .ToList()
+        });
+    }
+
+    private static bool IsUsable(string? condition) => condition is not null &&
+        (condition.Equals("Available", StringComparison.OrdinalIgnoreCase) ||
+         condition.Equals("Good", StringComparison.OrdinalIgnoreCase) ||
+         condition.Equals("Fair", StringComparison.OrdinalIgnoreCase));
 
     // GET Laboratories
     [HttpGet]
@@ -132,18 +262,58 @@ public class AdminController : Controller
     [HttpPost]
     public async Task<IActionResult> DeleteLaboratory(int id)
     {
-        var laboratory = await _labRepo.GetByIdAsync(id);
+        var laboratory = await _context.Laboratories.FindAsync(id);
 
         if (laboratory == null)
-            return NotFound();
+            return NotFound(new { success = false, message = "Laboratory not found." });
 
-        _labRepo.Delete(laboratory);
-        await _labRepo.SaveAsync();
+        var reservations = await _context.EquipmentReservations
+            .Where(reservation => reservation.LaboratoryId == id)
+            .ToListAsync();
+        var reservationIds = reservations.Select(reservation => reservation.Id).ToList();
+        var loans = await _context.EquipmentLoans
+            .Where(loan => loan.LaboratoryId == id ||
+                           (loan.ReservationId.HasValue && reservationIds.Contains(loan.ReservationId.Value)))
+            .ToListAsync();
+        var maintenanceRequests = await _context.MaintenanceRequests
+            .Where(request => request.LaboratoryId == id)
+            .ToListAsync();
+        var assignments = await _context.LabAssistantAssignments
+            .Where(assignment => assignment.LaboratoryId == id)
+            .ToListAsync();
+        var assignedEquipment = await _context.EquipmentCatalogs
+            .Where(equipment => equipment.LaboratoryId == id)
+            .ToListAsync();
+
+        foreach (var equipment in assignedEquipment)
+        {
+            equipment.LaboratoryId = null;
+            equipment.labname = null;
+        }
+
+        _context.EquipmentLoans.RemoveRange(loans);
+        _context.EquipmentReservations.RemoveRange(reservations);
+        _context.MaintenanceRequests.RemoveRange(maintenanceRequests);
+        _context.LabAssistantAssignments.RemoveRange(assignments);
+        _context.Laboratories.Remove(laboratory);
+
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            return Conflict(new
+            {
+                success = false,
+                message = "The laboratory could not be deleted because related records still exist. Refresh the page and try again."
+            });
+        }
 
         return Json(new
         {
             success = true,
-            message = "Laboratory deleted successfully"
+            message = "Laboratory deleted. Its assignments and workflow history were removed; assigned equipment was kept and unassigned."
         });
     }
 
@@ -208,6 +378,9 @@ public class AdminController : Controller
          string? labname
     )
     {
+        if (Quantity < 1)
+            return BadRequest(new { success = false, message = "Quantity must be at least 1." });
+
         var laboratory = laboratoryId.HasValue
             ? await _labRepo.GetByIdAsync(laboratoryId.Value)
             : null;
@@ -245,6 +418,9 @@ public class AdminController : Controller
         int? laboratoryId,
         string? labname)
     {
+        if (Quantity < 1)
+            return BadRequest(new { success = false, message = "Quantity must be at least 1." });
+
         var equipment = await _equipmentRepo.GetByIdAsync(id);
 
         if (equipment == null)
@@ -277,18 +453,45 @@ public class AdminController : Controller
     [HttpPost]
     public async Task<IActionResult> DeleteEquipment(int id)
     {
-        var equipment = await _equipmentRepo.GetByIdAsync(id);
+        var equipment = await _context.EquipmentCatalogs.FindAsync(id);
 
         if (equipment == null)
-            return NotFound();
+            return NotFound(new { success = false, message = "Equipment not found." });
 
-        _equipmentRepo.Delete(equipment);
-        await _equipmentRepo.SaveAsync();
+        var reservations = await _context.EquipmentReservations
+            .Where(reservation => reservation.EquipmentId == id)
+            .ToListAsync();
+        var reservationIds = reservations.Select(reservation => reservation.Id).ToList();
+        var loans = await _context.EquipmentLoans
+            .Where(loan => loan.EquipmentId == id ||
+                           (loan.ReservationId.HasValue && reservationIds.Contains(loan.ReservationId.Value)))
+            .ToListAsync();
+        var maintenanceRequests = await _context.MaintenanceRequests
+            .Where(request => request.EquipmentId == id)
+            .ToListAsync();
+
+        _context.EquipmentLoans.RemoveRange(loans);
+        _context.EquipmentReservations.RemoveRange(reservations);
+        _context.MaintenanceRequests.RemoveRange(maintenanceRequests);
+        _context.EquipmentCatalogs.Remove(equipment);
+
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            return Conflict(new
+            {
+                success = false,
+                message = "The equipment could not be deleted because related records still exist. Refresh the page and try again."
+            });
+        }
 
         return Json(new
         {
             success = true,
-            message = "Equipment deleted successfully"
+            message = "Equipment and its reservation, loan, and maintenance history were deleted successfully."
         });
     }
 
@@ -415,5 +618,51 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Users));
     }
 
-    public IActionResult Reports() => View();
+    public async Task<IActionResult> Reports()
+    {
+        var equipment = await _context.EquipmentCatalogs.AsNoTracking().ToListAsync();
+        var issuedEquipmentIds = await _context.EquipmentLoans.AsNoTracking()
+            .Where(loan => loan.ReturnedAt == null)
+            .Select(loan => loan.EquipmentId)
+            .Distinct()
+            .ToListAsync();
+        var issuedEquipmentIdSet = issuedEquipmentIds.ToHashSet();
+        var reservations = await _context.EquipmentReservations.AsNoTracking().ToListAsync();
+        var maintenanceRequests = await _context.MaintenanceRequests.AsNoTracking().ToListAsync();
+        var currentMonth = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+        var firstMonth = currentMonth.AddMonths(-5);
+        var monthlyReservations = reservations
+            .Where(reservation => reservation.ReservationDate >= firstMonth && reservation.ReservationDate < currentMonth.AddMonths(1))
+            .GroupBy(reservation => new DateTime(reservation.ReservationDate.Year, reservation.ReservationDate.Month, 1))
+            .ToDictionary(group => group.Key, group => group.Count());
+
+        return View(new AdminReportsViewModel
+        {
+            TotalEquipment = equipment.Count,
+            TotalReservations = reservations.Count,
+            IssuedQuantity = await _context.EquipmentLoans.AsNoTracking()
+                .Where(loan => loan.ReturnedAt == null)
+                .SumAsync(loan => (int?)loan.Quantity) ?? 0,
+            MaintenanceRequestCount = maintenanceRequests.Count,
+            MaintenanceEquipmentCount = equipment.Count(item => !IsUsable(item.Condition)),
+            IssuedEquipmentCount = equipment.Count(item =>
+                IsUsable(item.Condition) && issuedEquipmentIdSet.Contains(item.Id)),
+            AvailableEquipmentCount = equipment.Count(item =>
+                IsUsable(item.Condition) && !issuedEquipmentIdSet.Contains(item.Id)),
+            ApprovedReservationCount = reservations.Count(item => item.Status == WorkflowStatuses.Approved),
+            PendingReservationCount = reservations.Count(item => item.Status == WorkflowStatuses.Pending),
+            RejectedReservationCount = reservations.Count(item => item.Status == WorkflowStatuses.Rejected),
+            MonthlyReservations = Enumerable.Range(0, 6)
+                .Select(offset => firstMonth.AddMonths(offset))
+                .Select(month => new MonthlyReservationReportViewModel
+                {
+                    Month = month.ToString("MMM"),
+                    ReservationCount = monthlyReservations.GetValueOrDefault(month)
+                })
+                .ToList(),
+            PendingMaintenanceCount = maintenanceRequests.Count(item => item.Status == WorkflowStatuses.Pending),
+            InProgressMaintenanceCount = maintenanceRequests.Count(item => item.Status == WorkflowStatuses.InProgress),
+            CompletedMaintenanceCount = maintenanceRequests.Count(item => item.Status == WorkflowStatuses.Completed)
+        });
+    }
 }

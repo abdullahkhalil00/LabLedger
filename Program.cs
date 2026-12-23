@@ -1,4 +1,5 @@
 using LabLedger.Data;
+using LabLedger.Hubs;
 using LabLedger.Repositories;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -26,6 +27,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
+builder.Services.AddSignalR();
 builder.Services.AddScoped(
     typeof(IGenericRepo<>),
     typeof(GenericRepo<>)
@@ -34,6 +36,7 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
+    
     var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
     string[] roles = { "Admin", "Manager", "User", "LabAssistant" };
 
@@ -100,6 +103,7 @@ app.MapControllerRoute(
     .WithStaticAssets();
 
 app.MapRazorPages();
+app.MapHub<AdminNotificationHub>("/hubs/admin-notifications");
 app.MapGet("/Account/Login", (HttpContext context) =>
     Results.Redirect($"/Identity/Account/Login{context.Request.QueryString}"));
 

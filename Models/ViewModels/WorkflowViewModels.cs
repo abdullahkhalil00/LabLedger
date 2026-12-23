@@ -103,6 +103,55 @@ public sealed class StudentDashboardViewModel
     public IReadOnlyList<EquipmentLoanRowViewModel> ActiveLoans { get; init; } = [];
 }
 
+public sealed class AdminDashboardActivityViewModel
+{
+    public string Icon { get; init; } = string.Empty;
+    public string Title { get; init; } = string.Empty;
+    public string Detail { get; init; } = string.Empty;
+    public string Status { get; init; } = string.Empty;
+}
+
+public sealed class AdminDashboardViewModel
+{
+    public string AdminName { get; init; } = "Administrator";
+    public int TotalStudents { get; init; }
+    public int LabAssistantCount { get; init; }
+    public int LaboratoryCount { get; init; }
+    public int TotalEquipment { get; init; }
+    public int TotalInventoryUnits { get; init; }
+    public int ActiveReservationCount { get; init; }
+    public int PendingMaintenanceCount { get; init; }
+    public int AvailableEquipment { get; init; }
+    public int IssuedEquipment { get; init; }
+    public int MaintenanceEquipment { get; init; }
+    public IReadOnlyList<ReservationRowViewModel> RecentReservations { get; init; } = [];
+    public IReadOnlyList<AdminDashboardActivityViewModel> RecentEquipmentActivity { get; init; } = [];
+}
+
+public sealed class MonthlyReservationReportViewModel
+{
+    public string Month { get; init; } = string.Empty;
+    public int ReservationCount { get; init; }
+}
+
+public sealed class AdminReportsViewModel
+{
+    public int TotalEquipment { get; init; }
+    public int TotalReservations { get; init; }
+    public int IssuedQuantity { get; init; }
+    public int MaintenanceRequestCount { get; init; }
+    public int AvailableEquipmentCount { get; init; }
+    public int IssuedEquipmentCount { get; init; }
+    public int MaintenanceEquipmentCount { get; init; }
+    public int ApprovedReservationCount { get; init; }
+    public int PendingReservationCount { get; init; }
+    public int RejectedReservationCount { get; init; }
+    public IReadOnlyList<MonthlyReservationReportViewModel> MonthlyReservations { get; init; } = [];
+    public int PendingMaintenanceCount { get; init; }
+    public int InProgressMaintenanceCount { get; init; }
+    public int CompletedMaintenanceCount { get; init; }
+}
+
 public sealed class StudentReservationsViewModel
 {
     public IReadOnlyList<ReservationRowViewModel> Reservations { get; init; } = [];

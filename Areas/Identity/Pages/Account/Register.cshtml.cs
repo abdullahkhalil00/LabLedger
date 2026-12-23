@@ -16,8 +16,10 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
+using LabLedger.Hubs;
 
 namespace LabLedger.Areas.Identity.Pages.Account
 {
@@ -28,13 +30,15 @@ namespace LabLedger.Areas.Identity.Pages.Account
         private readonly IUserStore<ApplicationUser> _userStore;
         private readonly IUserEmailStore<ApplicationUser> _emailStore;
         private readonly ILogger<RegisterModel> _logger;
+        private readonly IHubContext<AdminNotificationHub> _adminNotificationHub;
         // private readonly IEmailSender _emailSender;
 
         public RegisterModel(
     UserManager<ApplicationUser> userManager,
     IUserStore<ApplicationUser> userStore,
     SignInManager<ApplicationUser> signInManager,
-    ILogger<RegisterModel> logger
+    ILogger<RegisterModel> logger,
+    IHubContext<AdminNotificationHub> adminNotificationHub
     )
         {
             _userManager = userManager;
@@ -42,6 +46,7 @@ namespace LabLedger.Areas.Identity.Pages.Account
             _emailStore = GetEmailStore();
             _signInManager = signInManager;
             _logger = logger;
+            _adminNotificationHub = adminNotificationHub;
             // _emailSender = emailSender;
         }
 
@@ -169,6 +174,21 @@ namespace LabLedger.Areas.Identity.Pages.Account
                             await _userManager.DeleteAsync(user);
                             return Page();
                         }
+                    }
+
+                    try
+                    {
+                        await _adminNotificationHub.Clients.All.SendAsync(
+                            "NewUserRegistered",
+                            new
+                            {
+                                name = user.Name,
+                                registeredAtUtc = DateTime.UtcNow
+                            });
+                    }
+                    catch (Exception exception)
+                    {
+                        _logger.LogWarning(exception, "Could not send the new-user registration notification.");
                     }
 
                     var userId = await _userManager.GetUserIdAsync(user);

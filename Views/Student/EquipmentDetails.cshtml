@@ -30,7 +30,7 @@
                         <div class="col-sm-6"><label class="form-label" for="ReservationDate">Reservation date</label><input class="form-control" id="ReservationDate" name="ReservationDate" type="date" value="@(Model.Input.ReservationDate == default ? "" : Model.Input.ReservationDate.ToString("yyyy-MM-dd"))" min="@DateTime.Today.ToString("yyyy-MM-dd")" required /></div>
                         <div class="col-sm-4"><label class="form-label" for="StartTime">Start time</label><input class="form-control" id="StartTime" name="StartTime" type="time" value="@Model.Input.StartTime.ToString("HH:mm")" step="900" required /></div>
                         <div class="col-sm-4"><label class="form-label" for="EndTime">End time</label><input class="form-control" id="EndTime" name="EndTime" type="time" value="@Model.Input.EndTime.ToString("HH:mm")" step="900" required /></div>
-                        <div class="col-sm-4"><label class="form-label" for="Quantity">Quantity</label><input class="form-control" id="Quantity" name="Quantity" type="number" min="1" max="@Model.AvailableQuantity" value="@Model.Input.Quantity" required /></div>
+                        <div class="col-sm-4"><label class="form-label" for="Quantity">Quantity</label><input class="form-control" id="Quantity" name="Quantity" type="number" min="1" max="@Model.AvailableQuantity" step="1" value="@Model.Input.Quantity" required /><small class="text-danger d-none" id="quantityError">Enter a whole number between 1 and the available quantity.</small></div>
                     </div>
                     <button class="btn btn-primary" type="submit"><i class="bi bi-calendar-plus me-2"></i>Submit Reservation</button>
                 </form>
@@ -42,3 +42,35 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        const quantityInput = document.getElementById("Quantity");
+        const quantityError = document.getElementById("quantityError");
+
+        if (quantityInput && quantityError) {
+            quantityInput.addEventListener("keydown", event => {
+                if (["-", "+", "e", "E", "."].includes(event.key)) event.preventDefault();
+            });
+
+            quantityInput.addEventListener("input", () => {
+                const quantity = Number(quantityInput.value);
+                const isInvalid = quantityInput.value.trim() === "" ||
+                    !Number.isInteger(quantity) || quantity < 1 ||
+                    quantity > Number(quantityInput.max);
+                quantityError.classList.toggle("d-none", !isInvalid);
+                quantityInput.classList.toggle("is-invalid", isInvalid);
+            });
+
+            quantityInput.form.addEventListener("submit", event => {
+                const quantity = Number(quantityInput.value);
+                if (!Number.isInteger(quantity) || quantity < 1 || quantity > Number(quantityInput.max)) {
+                    event.preventDefault();
+                    quantityError.classList.remove("d-none");
+                    quantityInput.classList.add("is-invalid");
+                    quantityInput.focus();
+                }
+            });
+        }
+    </script>
+}

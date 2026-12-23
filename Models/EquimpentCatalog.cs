@@ -1,4 +1,6 @@
 
+using System.ComponentModel.DataAnnotations;
+
 namespace Equipmentnamespace
 {
     public class EquipmentCatalog
@@ -18,6 +20,7 @@ namespace Equipmentnamespace
         public string? Description { get; set; }
 
         
+        [Range(1, int.MaxValue)]
         public int Quantity { get; set; }
 
         public int? LaboratoryId { get; set; }

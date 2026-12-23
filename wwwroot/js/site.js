@@ -94,7 +94,7 @@ $('#SaveEquipment').click(function (e) {
 $('.delete-equipment').click(function () {
     const button = $(this);
 
-    if (confirm(`Delete ${button.data('equipment-name')}?`)) {
+    if (confirm(`Delete ${button.data('equipment-name')}? Its reservations, loans, and maintenance history will also be deleted.`)) {
         $.ajax({
             url: button.data('url'),
             type: 'POST',
@@ -103,8 +103,8 @@ $('.delete-equipment').click(function () {
                 alert(response.message);
                 location.reload();
             },
-            error: function () {
-                alert('Equipment could not be deleted.');
+            error: function (xhr) {
+                alert(xhr.responseJSON?.message || 'Equipment could not be deleted.');
             }
         });
     }

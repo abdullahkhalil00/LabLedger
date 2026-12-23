@@ -326,9 +326,7 @@ F:\Semester 5\Web Tech\Project\LabLedger\obj\Release\net10.0\compressed\a3ygkwa5
 F:\Semester 5\Web Tech\Project\LabLedger\obj\Release\net10.0\compressed\nezrqnk58p-{0}-muycvpuwrr-muycvpuwrr.gz
 F:\Semester 5\Web Tech\Project\LabLedger\obj\Release\net10.0\compressed\v0zgfp0y55-{0}-87fc7y1x7t-87fc7y1x7t.gz
 F:\Semester 5\Web Tech\Project\LabLedger\obj\Release\net10.0\compressed\yfc7ypekbg-{0}-mlv21k5csn-mlv21k5csn.gz
-F:\Semester 5\Web Tech\Project\LabLedger\obj\Release\net10.0\compressed\220f1xndlh-{0}-xk3qygshk0-xk3qygshk0.gz
 F:\Semester 5\Web Tech\Project\LabLedger\obj\Release\net10.0\compressed\3zire7kbo7-{0}-61n19gt1b8-61n19gt1b8.gz
-F:\Semester 5\Web Tech\Project\LabLedger\obj\Release\net10.0\compressed\1s6trdb3pm-{0}-xtxxf3hu2r-xtxxf3hu2r.gz
 F:\Semester 5\Web Tech\Project\LabLedger\obj\Release\net10.0\compressed\vrqvpn4ktz-{0}-bqjiyaj88i-bqjiyaj88i.gz
 F:\Semester 5\Web Tech\Project\LabLedger\obj\Release\net10.0\compressed\js67fpckrm-{0}-c2jlpeoesf-c2jlpeoesf.gz
 F:\Semester 5\Web Tech\Project\LabLedger\obj\Release\net10.0\compressed\lwtovu29oj-{0}-erw9l3u2r3-erw9l3u2r3.gz
@@ -401,3 +399,6 @@ F:\Semester 5\Web Tech\Project\LabLedger\obj\Release\net10.0\refint\LabLedger.dl
 F:\Semester 5\Web Tech\Project\LabLedger\obj\Release\net10.0\LabLedger.pdb
 F:\Semester 5\Web Tech\Project\LabLedger\obj\Release\net10.0\LabLedger.genruntimeconfig.cache
 F:\Semester 5\Web Tech\Project\LabLedger\obj\Release\net10.0\ref\LabLedger.dll
+F:\Semester 5\Web Tech\Project\LabLedger\obj\Release\net10.0\LabLedger.sourcelink.json
+F:\Semester 5\Web Tech\Project\LabLedger\obj\Release\net10.0\compressed\220f1xndlh-{0}-s0gnkaedl8-s0gnkaedl8.gz
+F:\Semester 5\Web Tech\Project\LabLedger\obj\Release\net10.0\compressed\1s6trdb3pm-{0}-u2pnz79x0m-u2pnz79x0m.gz
